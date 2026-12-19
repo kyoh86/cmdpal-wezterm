@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+*.cer
+*.pfx
+*.p12
+*.msix
+.vs/

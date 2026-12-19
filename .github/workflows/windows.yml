@@ -1,0 +1,28 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test provider and launch arguments
+        run: dotnet run --project tests/Tests.csproj -c Release
+      - name: Pack, test-sign and verify MSIX
+        shell: powershell
+        run: .\build.ps1 -TestSign
+      - name: Check COM activation from the unpacked MSIX
+        shell: powershell
+        run: .\tests\activation.ps1 -Package (Get-Item .\artifacts\*-test.msix).FullName
