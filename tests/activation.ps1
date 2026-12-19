@@ -13,7 +13,7 @@ try {
     $manifest = [xml](Get-Content -Raw "$dest\AppxManifest.xml")
     $com = $manifest.SelectSingleNode("//*[local-name()='ExeServer']")
     $id = [guid]$com.Class.Id
-    $server = Start-Process (Join-Path $dest $com.Executable) -ArgumentList $com.Arguments -WorkingDirectory $dest -PassThru
+    $server = Start-Process (Join-Path $dest $com.Executable) -ArgumentList @($com.Arguments, '-Embedding') -WorkingDirectory $dest -PassThru
     for ($attempt = 0; $attempt -lt 50; $attempt++) {
         Start-Sleep -Milliseconds 100
         if ($server.HasExited) { throw "Unexpected server exit code $($server.ExitCode)" }

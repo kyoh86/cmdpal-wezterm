@@ -28,19 +28,31 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Write-Logos($layout) {
     $assets = New-Item -ItemType Directory -Path "$layout\Assets" -Force
-    foreach ($size in 44, 50, 150) {
-        $bitmap = [Drawing.Bitmap]::new($size, $size)
+    $sizes = @{
+        StoreLogo = 50
+        Square44x44Logo = 44
+        Square150x150Logo = 150
+        SmallTile = 71
+        LargeTile = 310
+        Wide310x150Logo = 150
+        SplashScreen = 300
+    }
+    foreach ($name in $sizes.Keys) {
+        $size = $sizes[$name]
+        $width = if ($name -eq 'SplashScreen') { 620 } elseif ($name -eq 'Wide310x150Logo') { 310 } else { $size }
+        $bitmap = [Drawing.Bitmap]::new($width, $size)
         $g = [Drawing.Graphics]::FromImage($bitmap)
         $pen = [Drawing.Pen]::new([Drawing.Color]::White, 8)
         try {
             $g.SmoothingMode = 'AntiAlias'
+            $g.TranslateTransform(($width - $size) / 2, 0)
             $g.ScaleTransform($size / 100, $size / 100)
             $g.Clear([Drawing.Color]::FromArgb(37, 38, 57))
             $g.DrawLine($pen, 20, 28, 42, 50)
             $g.DrawLine($pen, 42, 50, 20, 72)
             $pen.Color = [Drawing.Color]::Turquoise
             $g.DrawLine($pen, 48, 72, 81, 72)
-            $bitmap.Save("$assets\Logo$size.png", [Drawing.Imaging.ImageFormat]::Png)
+            $bitmap.Save("$assets\$name.png", [Drawing.Imaging.ImageFormat]::Png)
         } finally {
             $pen.Dispose()
             $g.Dispose()
@@ -95,31 +107,49 @@ function Invoke-TestSigning($tool, $file, $publisher) {
     }
 }
 
+function Write-Msix([string]$arch, [string]$output) {
+    $layout = Join-Path $temp $arch
+    & dotnet publish WezTermCmdPal.csproj -c Release -r "win-$arch" -o $layout -p:DebugType=None
+    if ($LASTEXITCODE) { throw "Publish failed for $arch" }
+    $identity.ProcessorArchitecture = $arch
+    $manifest.Save("$layout\AppxManifest.xml")
+    Write-Logos $layout
+    & "$sdk\makeappx.exe" pack /o /d $layout /p $output | Where-Object { $_ -notmatch '^Processing "' }
+    if ($LASTEXITCODE) { throw "Packaging failed for $arch" }
+}
+
 Push-Location $PSScriptRoot
-$layout = Join-Path ([IO.Path]::GetTempPath()) "cmdpal-wezterm-$([guid]::NewGuid())"
+$temp = Join-Path ([IO.Path]::GetTempPath()) "cmdpal-wezterm-$([guid]::NewGuid())"
 try {
-    & dotnet publish WezTermCmdPal.csproj -c Release -o $layout -p:DebugType=None
-    if ($LASTEXITCODE) { throw 'Publish failed' }
+    & dotnet restore WezTermCmdPal.csproj
+    if ($LASTEXITCODE) { throw 'Restore failed' }
     $sdk = & dotnet msbuild WezTermCmdPal.csproj -getProperty:PackagingToolPath
     if ($LASTEXITCODE) { throw 'Could not locate SDK tools' }
     $sign = "$sdk\signtool.exe"
     $manifest = [xml](Get-Content -Raw AppxManifest.xml)
     $identity = $manifest.Package.Identity
+    $artifacts = New-Item -ItemType Directory -Force -Path "$PSScriptRoot\artifacts"
+    $base = "$artifacts\cmdpal-wezterm-$($identity.Version)"
     if ($StoreIdentityName) {
         $identity.Name = $StoreIdentityName
         $identity.Publisher = $StorePublisher
         $manifest.Package.Properties.PublisherDisplayName = $StorePublisherDisplayName
-    } elseif ($CertificateThumbprint) {
-        $cert = Get-Item -LiteralPath "Cert:\CurrentUser\My\$CertificateThumbprint"
-        $identity.Publisher = $cert.Subject
+        $packages = New-Item -ItemType Directory -Force -Path "$temp\packages"
+        foreach ($arch in 'x64', 'arm64') {
+            Write-Msix $arch "$packages\cmdpal-wezterm-$arch.msix"
+        }
+        $file = "$base-store.msixbundle"
+        & "$sdk\makeappx.exe" bundle /o /bv $identity.Version /d $packages.FullName /p $file
+        if ($LASTEXITCODE) { throw 'Bundling failed' }
+    } else {
+        if ($CertificateThumbprint) {
+            $cert = Get-Item -LiteralPath "Cert:\CurrentUser\My\$CertificateThumbprint"
+            $identity.Publisher = $cert.Subject
+        }
+        $suffix = if ($TestSign) { '-test' } elseif ($CertificateThumbprint) { '' } else { '-unsigned' }
+        $file = "$base-x64$suffix.msix"
+        Write-Msix 'x64' $file
     }
-    $manifest.Save("$layout\AppxManifest.xml")
-    Write-Logos $layout
-    $artifacts = New-Item -ItemType Directory -Force -Path "$PSScriptRoot\artifacts"
-    $suffix = if ($TestSign) { '-test' } elseif ($StoreIdentityName) { '-store' } elseif ($CertificateThumbprint) { '' } else { '-unsigned' }
-    $file = "$artifacts\cmdpal-wezterm-$($identity.Version)-x64$suffix.msix"
-    & "$sdk\makeappx.exe" pack /o /d $layout /p $file | Where-Object { $_ -notmatch '^Processing "' }
-    if ($LASTEXITCODE) { throw 'Packaging failed' }
     if ($TestSign) {
         Invoke-TestSigning $sign $file $identity.Publisher
     } elseif ($CertificateThumbprint) {
@@ -130,6 +160,6 @@ try {
     }
     Write-Host "Built $file"
 } finally {
-    if (Test-Path $layout) { Remove-Item -LiteralPath $layout -Recurse -Force }
+    if (Test-Path $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
     Pop-Location
 }

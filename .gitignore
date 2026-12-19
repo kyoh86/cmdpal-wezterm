@@ -6,3 +6,4 @@ artifacts/
 *.p12
 *.msix
 .vs/
+*.msixbundle

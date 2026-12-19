@@ -2,9 +2,11 @@
 
 [![Windows](https://github.com/kyoh86/cmdpal-wezterm/actions/workflows/windows.yml/badge.svg)](https://github.com/kyoh86/cmdpal-wezterm/actions/workflows/windows.yml)
 
-Open a [WezTerm](https://wezterm.org/) profile from [PowerToys Command Palette](https://learn.microsoft.com/windows/powertoys/command-palette/overview) on Windows x64.
+Open a [WezTerm](https://wezterm.org/) profile from [PowerToys Command Palette](https://learn.microsoft.com/windows/powertoys/command-palette/overview) on Windows x64 and ARM64.
 
 After installing a trusted package, open Command Palette, search for **WezTerm profiles**, then filter the list by name. Press **Enter** to open a new window. Choose **Open in a new tab** from the item's actions to reuse the active WezTerm window when available.
+
+![WezTerm profiles in PowerToys Command Palette](docs/profiles.png)
 
 ## Where profiles come from
 
@@ -51,7 +53,7 @@ dotnet run --project tests/Tests.csproj -c Release -- --launch
 
 Source and build scripts are available here. There is no publicly trusted installer yet. See Microsoft's [Command Palette publishing guide](https://learn.microsoft.com/windows/powertoys/command-palette/publish-extension) and [MSIX signing overview](https://learn.microsoft.com/windows/msix/package/signing-package-overview).
 
-For Microsoft Store distribution, reserve the app name in Partner Center and use the assigned package identity. Confirm the display names and increment the manifest version for updates. The Store signs the package during publication.
+For Microsoft Store distribution, reserve the app name in Partner Center and use the assigned package identity. Confirm the display names and increment the manifest version for updates. The Store build creates one unsigned `.msixbundle` containing x64 and ARM64 packages. The Store signs the package during publication. Local test builds target x64.
 
 ```powershell
 .\build.ps1 -StoreIdentityName $name -StorePublisher $publisher -StorePublisherDisplayName $displayName
@@ -64,6 +66,10 @@ For direct distribution, use a trusted code-signing certificate with a private k
 ```
 
 All packages are written to `artifacts\`. Running `.\build.ps1` without flags builds an unsigned MSIX. No build command installs packages or registers certificates.
+
+## Privacy
+
+See the [privacy policy](PRIVACY.md) for details on local configuration access.
 
 ## License
 

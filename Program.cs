@@ -9,7 +9,8 @@ internal static class Program
     [MTAThread]
     static void Main(string[] args)
     {
-        if (args is not ["-RegisterProcessAsComServer"])
+        // Packaged COM can append switches such as -Embedding.
+        if (!args.Contains("-RegisterProcessAsComServer", StringComparer.OrdinalIgnoreCase))
             return;
 
         using var closed = new ManualResetEvent(false);

@@ -26,3 +26,6 @@ jobs:
       - name: Check COM activation from the unpacked MSIX
         shell: powershell
         run: .\tests\activation.ps1 -Package (Get-Item .\artifacts\*-test.msix).FullName
+      - name: Build x64 and ARM64 Store bundle with a test identity
+        shell: powershell
+        run: .\build.ps1 -StoreIdentityName Example.CmdPalWezTerm -StorePublisher CN=Example -StorePublisherDisplayName Example
