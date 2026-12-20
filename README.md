@@ -4,7 +4,13 @@
 
 Open a [WezTerm](https://wezterm.org/) profile from [PowerToys Command Palette](https://learn.microsoft.com/windows/powertoys/command-palette/overview) on Windows x64 and ARM64.
 
-After installing a trusted package, open Command Palette, search for **WezTerm profiles**, then filter the list by name. Press **Enter** to open a new window. Choose **Open in a new tab** from the item's actions to reuse the active WezTerm window when available.
+## Install
+
+1. Install [WezTerm](https://wezterm.org/install/windows.html) and [PowerToys](https://learn.microsoft.com/windows/powertoys/install). Enable Command Palette in PowerToys.
+2. Install [WezTerm for Command Palette from the Microsoft Store](https://apps.microsoft.com/detail/9NL11V3Z70FZ).
+3. Open Command Palette, search for **WezTerm profiles** and press **Enter**.
+
+Filter the list by name and press **Enter** to open a profile in a new window. Choose **Open in a new tab** from the item's actions to reuse the active WezTerm window when available.
 
 ![WezTerm profiles in PowerToys Command Palette](docs/profiles.png)
 
@@ -51,7 +57,7 @@ dotnet run --project tests/Tests.csproj -c Release -- --launch
 
 ## Distribution
 
-Source and build scripts are available here. There is no publicly trusted installer yet. See Microsoft's [Command Palette publishing guide](https://learn.microsoft.com/windows/powertoys/command-palette/publish-extension) and [MSIX signing overview](https://learn.microsoft.com/windows/msix/package/signing-package-overview).
+For maintainers, see Microsoft's [Command Palette publishing guide](https://learn.microsoft.com/windows/powertoys/command-palette/publish-extension) and [MSIX signing overview](https://learn.microsoft.com/windows/msix/package/signing-package-overview).
 
 For Microsoft Store distribution, reserve the app name in Partner Center and use the assigned package identity. Confirm the display names and increment the manifest version for updates. The Store build creates one unsigned `.msixbundle` containing x64 and ARM64 packages. The Store signs the package during publication. Local test builds target x64.
 
